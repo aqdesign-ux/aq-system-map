@@ -1,0 +1,164 @@
+/* The map page: the path of twelve steps, the story of the highlighted one, and the parts behind the steps.
+   The layout follows the width of .map and not of the window, because an open detail panel makes it narrower.
+   Its limits are in em, 15px each, so that they also follow the text size of the browser. */
+
+#page-map .page-head { margin-bottom: 30px; }
+.map { container-type: inline-size; width: 100%; }
+/* It gets as narrow as an open detail panel asks, in one movement with the page that slides aside. Without the spring of --move: that one swings too far for a moment, into the next narrower layout */
+@media (min-width: 901px) { .map { transition: width .55s cubic-bezier(.3, 0, .1, 1); } .has-sheet .map { width: min(100%, 100vw - 452px); translate: none; } }
+
+/* ---- The path ---- */
+.path { --t: min(54px, 5.5cqw); --gap: 5px; --grow: 1.17; --ring: 5px; --pad: 26px; position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.phase h2 { display: flex; align-items: center; gap: 14px; padding-inline: calc((100% / 3 - var(--t)) / 2); font: var(--t-item); letter-spacing: -.006em; color: var(--ink-2); }
+.phase h2::before, .phase h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.phase.on h2 { color: var(--ink); }
+.phase ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.phase li { position: relative; }
+/* The line to the next step: pale, blue as far as the path has come, filling while the automatic run waits */
+.phase li::before, .phase li::after { content: ""; position: absolute; top: calc(var(--pad) + var(--t) / 2 - 2px); left: calc(50% + var(--t) / 2 + var(--gap)); right: calc(var(--t) / 2 + var(--gap) - 50%); height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--c-path) 20%, var(--ground)); forced-color-adjust: none; }
+.phase li::after { background: var(--c-path); transform-origin: 0 50%; scale: 0 1; transition: scale .3s ease; }
+.phase li.done::after { scale: 1; }
+.phase:last-child li:last-child::before, .phase:last-child li:last-child::after { display: none; }
+
+.step { position: relative; display: grid; justify-items: center; align-content: start; gap: 12px; width: 100%; height: 100%; padding: var(--pad) 0 14px; font: 500 14px/1.2 var(--font); text-align: center; white-space: nowrap; color: var(--ink-2); }
+.step .tile { --s: var(--t); position: relative; pointer-events: none; transition: scale var(--move), opacity .3s ease; }
+.step .tile::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 var(--ring) var(--ground), 0 calc(var(--t) * .18) calc(var(--t) * .4) color-mix(in srgb, var(--c) 34%, transparent); opacity: 0; transition: opacity .3s ease; }
+.step.ahead .tile { opacity: .46; }
+.step.on { z-index: 1; font-weight: 600; color: var(--ink); }
+.step.on .tile { scale: var(--grow); }
+.step.on .tile::before { opacity: 1; }
+/* The focus ring goes around the icon and the ground-coloured ring, because the story card covers the lower end of the column */
+.step:focus-visible { z-index: 1; outline: 0; }
+.step:focus-visible .tile { outline: calc(3px / var(--grow)) solid var(--focus); outline-offset: var(--ring); }
+.step span span { display: block; }
+
+/* An arrow back, for the steps that can send work back: out of the top of the highlighted icon, along above the others, down to its target.
+   The icon covers the end that lies behind it */
+.back { position: absolute; top: calc(20px + var(--pad) - 18px); left: calc(var(--to) - 1px); width: calc(var(--from) - var(--to) + 2px); height: 14px; border: solid color-mix(in srgb, var(--c) 55%, var(--ground)); border-width: 2px 2px 0; border-radius: 12px 12px 0 0; pointer-events: none; }
+.back::after { content: ""; position: absolute; left: -4px; bottom: 0; width: 6px; height: 6px; border: inherit; border-width: 0 2px 2px 0; border-radius: 0; rotate: 45deg; }
+
+/* ---- The story of what is highlighted ---- */
+.story {
+  --lines: 2; --more: 1.15em;
+  position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) 232px auto; align-items: center; column-gap: 20px; padding: 14px 14px 14px 24px;
+  border-top-left-radius: clamp(3px, var(--first) - 12px, var(--r-lg)); border-top-right-radius: clamp(3px, var(--last) - 12px, var(--r-lg));      /* a corner gives way to a notch */
+}
+/* Holds the card open for the longest text in either font, so that nothing below ever moves */
+.story::before { content: ""; grid-area: 1 / 1; font: var(--t-lede); height: calc(var(--lines) * 1lh + var(--more)); }
+.story small, .use small { display: block; font: var(--t-note); color: var(--ink-2); }
+.story .text { grid-area: 1 / 1; display: grid; gap: 3px; font: var(--t-lede); letter-spacing: -.012em; }
+.story .text p { max-width: 27em; color: var(--ink-2); text-wrap: balance; }      /* every text is longer, so every text has two lines */
+.story .text b { font-weight: 600; color: var(--ink); }
+.story .text:has(+ .act) { grid-column: 1 / span 2; }           /* a part has no .out */
+.story .out { align-self: stretch; display: grid; align-content: center; gap: 3px; padding-left: 20px; border-left: 1px solid var(--line); }
+.story .out b, .use b { display: block; font: var(--t-item); }
+.story .act { display: flex; align-items: center; gap: 4px; }
+.has-sheet .act { visibility: hidden; }
+.story .link { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; }
+.story .link svg { width: 11px; height: 11px; }
+.hold { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--press); }
+.hold:hover { box-shadow: inset 0 0 0 22px var(--press); }
+.hold svg { width: 14px; height: 14px; }
+.notch { position: absolute; z-index: -1; top: -8px; left: -10px; width: 20px; height: 20px; border-radius: 5px 0 0; background: var(--card); translate: var(--x) 0; rotate: 45deg; transition: translate .45s cubic-bezier(.3, 0, .1, 1); }
+.still .notch { transition: none; }
+@starting-style { .notch { translate: var(--x) 12px; } .out { opacity: 0; } }
+@media (prefers-contrast: more), (forced-colors: active) { .notch { border: solid var(--ink-3); border-width: 1px 0 0 1px; } }      /* cards have an outline there */
+
+/* ---- What it relies on, one line to each card ---- */
+.lines { position: relative; z-index: -1; display: block; width: 100%; height: 38px; overflow: visible; fill: none; }
+.lines path { stroke: color-mix(in srgb, var(--c) 55%, var(--ground)); }
+.uses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.story, .uses { touch-action: pan-y; }      /* a finger may swipe sideways */
+.uses li { grid-column: var(--column); }
+.use.card { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 14px; }
+.use > span:last-child { --lines: 1; display: grid; align-content: start; gap: 2px; min-height: calc(var(--lines) * 1lh + 1.75em); font: var(--t-note); transition: min-height .3s ease; }
+.use .tile { --s: 40px; }
+.use small { text-wrap: balance; }
+
+/* ---- Everything behind the path ---- */
+.shelf { margin-top: 36px; }
+.shelf > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 18px; }
+.shelf h2 { font: var(--t-head); }
+.shelf p { color: var(--ink-2); }
+/* The columns are as wide as their longest name needs beside an open panel in a window of 1280px */
+.groups { display: grid; grid-template-columns: 146fr 138fr 149fr 158fr 164fr; grid-template-rows: auto 1fr; gap: 22px 16px; align-items: start; }
+.group { grid-row: 1 / span 2; padding-top: 11px; border-top: 1px solid var(--line); }
+.group:nth-child(1) { grid-area: 1 / 1; }
+.group:nth-child(2) { grid-area: 2 / 1; }                       /* the first two share a column */
+.group h3 { font: var(--t-item); letter-spacing: -.006em; color: var(--ink-2); }
+.group p { margin-bottom: 7px; font: var(--t-note); }
+.node { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 33px; border-radius: var(--r-sm); font: 400 14px/1.2 var(--font); color: var(--ink-2); }
+/* A grey layer hides the colour until the part is in use */
+.node .tile { position: relative; opacity: .45; transition: opacity .3s ease, scale var(--move); }
+.node .tile::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c-grey); transition: opacity .3s ease; }
+.node .tile svg { position: relative; }
+.node.on { font-weight: 600; color: var(--ink); }
+.node.on .tile { opacity: 1; scale: 1.12; transition-delay: .2s; }
+.node.on .tile::before { opacity: 0; transition-delay: .2s; }
+
+/* ---- Motion ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .wait :is(.text, .out, .lines, .uses, .back) { opacity: 0; transition: opacity .1s ease; }
+  .text, .out { transition: opacity .3s ease; }
+  .new .step { animation: rise .55s calc(var(--i) * 35ms) var(--spring) backwards; }
+  .uses li { animation: rise .55s calc(60ms + var(--i) * 70ms) var(--spring) backwards; }
+  .lines path { animation: draw .26s calc(var(--i) * 70ms) ease-out backwards; }
+  .back { animation: back .5s .1s ease-out backwards; }
+  .run::after { animation: fill var(--period) linear forwards; }      /* forwards: it stays full until the next step takes over */
+}
+/* Sizes must be final at once, because the script measures them. The very short transitions of base.css come one frame late */
+@media (prefers-reduced-motion: reduce) { .map, .map *, .map ::before, .map ::after { transition: none !important; } }
+@keyframes rise { from { opacity: 0; translate: 0 34px; } }
+@keyframes back { from { clip-path: inset(-8px -8px -8px 100%); } to { clip-path: inset(-8px); } }
+@keyframes draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes fill { from { scale: .3 1; } to { scale: 1; } }      /* the first part lies behind the enlarged icon */
+
+/* ---- Narrower ---- */
+@container (max-width: 62.4em) { .use > span:last-child { --lines: 2; } }
+@container (max-width: 55em) {
+  .story { --more: calc(3.4em + 10px); grid-template: auto auto / minmax(0, 1fr) auto; row-gap: 10px; }
+  .story::before, .story .text:has(+ .act) { grid-area: 1 / 1 / span 2; }
+  .story .text { align-self: end; }
+  .story .text:has(+ .act) { align-self: center; }
+  .story .out { grid-area: 2 / 1; align-self: start; padding: 0; border: 0; }
+  .story .act { grid-area: 1 / 2 / span 2; }
+  .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; }
+  .group:nth-child(n) { grid-area: auto; }
+}
+@container (max-width: 48em) { .use.card { gap: 10px; } .use .tile { --s: 30px; } }
+/* Small icons keep the whole path in view. The story names the highlighted one */
+@container (max-width: 52em) {
+  .path { --t: min(44px, 100cqw / 12 * .8); --gap: 0px; --grow: 1.36; --ring: .36cqw; --pad: 24px; }
+  .map:has(.notch + .notch) .path { --grow: 1.25; }              /* two neighbours at once */
+  .step { padding-bottom: calc(var(--t) * .18 + 20px); }          /* the notch keeps clear of the enlarged icon */
+  .step > span:last-child { display: none; }
+}
+/* Phones, or a narrow place beside the panel: story and cards share one surface */
+@container (max-width: 43em) {
+  .phase h2 { justify-content: center; padding: 0; }
+  .phase h2::before, .phase h2::after { display: none; }
+  .story { --more: 71px; grid-template: auto 1fr / minmax(0, 1fr); padding: 12px 18px 8px; border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  .story .text.text { align-self: start; }
+  .story .text small { line-height: 36px; }
+  .story .out { display: flex; align-items: baseline; gap: 8px; }
+  .story .act { grid-area: auto; position: absolute; top: 8px; right: 8px; }
+  .notch { display: none; }                                      /* it would take a corner of the card at the first and the last step */
+  .path { --grow: 1.25; }
+  .step { padding-bottom: 18px; }
+  .lines { display: none; }
+  .uses { grid-template: repeat(3, 1fr) / minmax(0, 1fr); gap: 0; padding-bottom: 8px; border-radius: 0 0 var(--r-lg) var(--r-lg); background: var(--card); }
+  .uses li { grid-column: auto; }
+  .use.card { gap: 14px; align-items: center; padding: 10px 18px; border-radius: 0; background: none; }
+  .use.card:hover { background: var(--press); box-shadow: none; }
+  .use .tile { --s: 40px; }
+  .use > span:last-child { --lines: 1; }
+  .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+  .node { gap: 10px; min-height: 44px; }
+  .node.on { letter-spacing: -.024em; }                         /* as wide as the regular weight, so that no name wraps when it lights up */
+}
+@container (max-width: 23.8em) { .story, .use.card { padding-inline: 14px; } }
+@container (max-width: 22.5em) { .story { --more: 92px; } .story .out { display: grid; gap: 3px; } }
+/* Below the smallest usual phone of 360px, the texts need one line more */
+@container (max-width: 21.8em) { .story { --lines: 3; } .use > span:last-child { --lines: 2; } }
+@container (max-width: 21.5em) { .story .link { padding: 0 6px; } .story .link svg { display: none; } }      /* room for "Step 7 of 12, checkpoint" */
+@container (max-width: 19em) { .story { --lines: 4; } }

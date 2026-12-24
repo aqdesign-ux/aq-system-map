@@ -1,0 +1,350 @@
+/* Shared pieces: reset, type, top bar, controls, cards, lists, sheet, search.
+   Styles for the map only are in map.css, for the other pages in pages.css. */
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body {
+  margin: 0; overflow: hidden;              /* pages scroll inside .page, so the host frame never resizes */
+  background: var(--ground); color: var(--ink);
+  font: var(--t-body); letter-spacing: -.006em;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%;
+}
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: transparent; }
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+h1 { font: var(--t-hero); letter-spacing: -.016em; text-wrap: balance; }
+h2 { font: var(--t-title); letter-spacing: -.012em; text-wrap: balance; }
+h3 { font: var(--t-head); letter-spacing: -.012em; }
+.lede { font: var(--t-lede); letter-spacing: -.012em; color: var(--ink-2); max-width: 40em; text-wrap: pretty; }
+.note { font: var(--t-note); color: var(--ink-2); }
+
+/* ---- Scroll bars ---- */
+/* Where bars take up room, as on Windows, they become a thin thumb and nothing else. Bars that float over the page, as on a Mac or a phone, stay as the system draws them:
+   js/pages.js tells the two apart and sets .classic-bars. High contrast keeps the system's own bars */
+@property --thumb { syntax: "<color>"; inherits: true; initial-value: transparent; }      /* a colour with a type can fade */
+@media (forced-colors: none) {
+  .classic-bars { --thumb: color-mix(in srgb, var(--ink-3) 45%, transparent); }
+  .classic-bars ::-webkit-scrollbar { width: 10px; }
+  .classic-bars ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 5px; background: var(--thumb) padding-box; }
+  .classic-bars ::-webkit-scrollbar-thumb:hover { --thumb: color-mix(in srgb, var(--ink-3) 75%, transparent); }
+  @supports not selector(::-webkit-scrollbar) { .classic-bars * { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }      /* Firefox */
+  .classic-bars .page::-webkit-scrollbar-track { margin-block: calc(var(--top) + 8px) 8px; }      /* starts below the blurred top bar */
+  /* In the panel and in the search results the bar stands in the padding, so the text is equally wide with and without it */
+  .classic-bars #sheet-body { scrollbar-gutter: stable; padding-right: 16px; }
+  .classic-bars #sheet-body::-webkit-scrollbar-track { margin-block: 62px var(--r-xl); }      /* between the close button and the round corner */
+  .classic-bars #find-out { scrollbar-gutter: stable; padding-right: 0; }
+  .classic-bars #find-out::-webkit-scrollbar-track { margin-bottom: 18px; }
+}
+
+/* ---- Glass ---- */
+/* Never nest one of these inside another: a blurred parent hides the page from a blurred child. */
+.glass, .sheet { position: relative; }
+.glass { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--lift-1); }
+.sheet { background: var(--sheet); -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur); box-shadow: var(--lift-2); }
+.glass::before, .sheet::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; background: var(--rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass, .sheet { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #bar::before { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+@media (prefers-contrast: more) {
+  :root { --ink-2: var(--ink); --ink-3: light-dark(#4a4a50, #c8c8d0); --line: var(--ink-3); }
+  .glass, .sheet, .card, .list, .track { box-shadow: 0 0 0 1px var(--ink-3); }
+}
+/* Windows high contrast removes backgrounds and shadows, so edges and selection need real lines */
+@media (forced-colors: active) {
+  .glass, .sheet, .card, .list, .track, .btn { border: 1px solid CanvasText; }
+  .tile, .meter i, .dots, .state::before { forced-color-adjust: none; }  /* here the colour is the content */
+  [aria-current], [aria-pressed="true"], [aria-selected="true"] { outline: 3px solid Highlight; outline-offset: -3px; }
+}
+
+/* ---- Icon tile: white glyph on a coloured rounded square ---- */
+.tile {
+  --s: 30px; width: var(--s); height: var(--s); flex: none; display: grid; place-items: center; color: #fff;
+  border-radius: calc(var(--s) * .27);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--c, var(--c-path)) 86%, #fff), var(--c, var(--c-path)));
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .25);
+}
+.tile svg { width: 62%; height: 62%; }
+svg.ico { display: block; fill: currentColor; }
+
+/* First Tab stop on every page: jumps over the top bar. Hidden until it has the focus */
+#skip { position: fixed; z-index: 90; top: var(--bar-top); left: 50%; translate: -50% -90px; }
+#skip:focus { translate: -50% 0; box-shadow: var(--lift-2); }
+
+/* ---- Top bar ---- */
+#bar {
+  position: fixed; z-index: 50; top: var(--bar-top); left: 0; right: 0; padding-inline: max(var(--gutter), (100vw - var(--wide)) / 2);
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; pointer-events: none;
+}
+#bar > * { pointer-events: auto; }
+/* Content softens as it slides under the bar */
+#bar::before { content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--bar-top)) 0 -20px; pointer-events: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); background: linear-gradient(color-mix(in srgb, var(--ground) 62%, transparent), transparent); -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+#brand { justify-self: start; font: 600 17px/1 var(--font); letter-spacing: -.018em; color: var(--ink); padding: 10px 0; border-radius: 6px; white-space: nowrap; }
+#brand:hover { text-decoration: none; }
+#tabs { display: flex; height: var(--bar-h); padding: 4px; border-radius: 999px; }
+#tabs a {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 17px; border-radius: 999px;
+  font: 500 14px/1 var(--font); color: var(--ink); white-space: nowrap; transition: color var(--fade);
+}
+#tabs a:hover { text-decoration: none; background: var(--press); }
+#tabs a[aria-current="page"] { background: light-dark(rgba(0, 0, 0, .075), rgba(255, 255, 255, .15)); font-weight: 600; }
+#tabs svg { display: none; width: 23px; height: 23px; }
+#bar-end { justify-self: end; display: flex; gap: 8px; }
+.round { width: var(--bar-h); height: var(--bar-h); border-radius: 50%; display: grid; place-items: center; flex: none; }
+.round svg { width: 18px; height: 18px; }
+.round::after { content: ""; position: absolute; inset: 0; border-radius: inherit; transition: background var(--fade); }
+.round:hover::after { background: var(--press); }
+@media (max-width: 1020px) { #brand { display: none; } #bar { grid-template-columns: 1fr auto; } #tabs { justify-self: start; } }
+@media (max-width: 700px) {
+  /* Phone: tabs move to the bottom, as on iOS */
+  #bar { position: static; display: block; padding: 0; }
+  #bar::before { display: none; }
+  #tabs {
+    position: fixed; z-index: 50; justify-self: stretch; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: 62px;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  }
+  #tabs a { flex-direction: column; gap: 3px; padding: 0; font-size: 12px; letter-spacing: -.02em; }
+  #tabs svg { display: block; }
+  #tabs a[aria-current="page"] { color: light-dark(var(--blue), color-mix(in srgb, var(--blue) 80%, #fff)); background: light-dark(rgba(0, 0, 0, .075), rgba(255, 255, 255, .1)); }
+  #bar-end { position: fixed; z-index: 50; top: calc(12px + env(safe-area-inset-top, 0px)); right: 16px; transition: opacity var(--fade), visibility 0s; }
+  #tabs { transition: opacity var(--fade), visibility 0s; }
+  .has-sheet #bar-end, .has-sheet #tabs { opacity: 0; visibility: hidden; }      /* the detail panel takes over the screen */
+  .down #bar-end:not(:focus-within) { opacity: 0; }      /* it would cover text. The Tab key still reaches it */
+  .down #bar-end:not(:focus-within) > * { pointer-events: none; }
+}
+
+@media (max-width: 350px) { #tabs a { font-size: 10.5px; } }
+
+/* ---- Buttons ---- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px;
+  background: var(--blue-fill); color: var(--on-blue); font: 500 15px/1 var(--font); white-space: nowrap;
+}
+.btn:hover { background: color-mix(in srgb, var(--blue-fill) 90%, #000); text-decoration: none; }
+.btn svg { width: 14px; height: 14px; flex: none; }
+.btn.plain { background: var(--press); color: var(--ink); }
+.btn.plain:hover { background: light-dark(rgba(0, 0, 0, .085), rgba(255, 255, 255, .13)); }
+.link { color: var(--blue); font: 500 15px/1.3 var(--font); min-height: 32px; border-radius: 12px; }
+.link:hover { text-decoration: underline; }
+
+/* ---- Segmented control ---- */
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: light-dark(rgba(118, 118, 128, .13), rgba(118, 118, 128, .28)); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg button { min-height: 38px; padding: 0 17px; border-radius: 999px; font: 500 14px/1 var(--font); white-space: nowrap; flex: 1 0 auto; text-align: center; }
+@media (max-width: 700px) { .seg button, .link { min-height: 44px; } }
+.seg button[aria-pressed="true"] { background: light-dark(#fff, #636369); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+
+/* ---- Pages ---- */
+/* The content is centred in the window and at most --wide across. --beside is the room left and right of it. Both count from the window, so a scroll bar moves nothing when it comes or goes */
+.page { --beside: max(var(--gutter), (100vw - var(--wide)) / 2); position: fixed; inset: 0; overflow-y: auto; overscroll-behavior: contain; outline: none; transition: --thumb var(--fade); }
+.page { scroll-padding-block: calc(var(--top) + 8px) calc(var(--bottom) + 16px); }      /* whatever gets the focus stops clear of the top bar and the phone tab bar */
+.framed .page { overscroll-behavior: auto; }      /* inside another page the wheel goes on to that page at the end of this one */
+.page > .wrap { width: calc(100vw - 2 * var(--beside)); margin-left: var(--beside); padding: calc(var(--top) + clamp(24px, 5vh, 56px)) 0 calc(80px + var(--bottom)); }
+.page-head { display: grid; gap: 12px; margin-bottom: clamp(28px, 4vw, 44px); }
+@media (max-width: 700px) {                 /* no bar at the top here, only the search button in the corner */
+  .page > .wrap { padding-top: calc(22px + env(safe-area-inset-top, 0px)); }
+  .page-head h1 { padding-right: 60px; }
+}
+.block { margin-top: clamp(44px, 6vw, 72px); }
+.block > header { display: grid; gap: 6px; margin-bottom: 20px; }
+.block > header p { color: var(--ink-2); max-width: 44em; }
+
+.settling .page > .wrap { pointer-events: none; }      /* the page has moved, the mouse has not: see js/ui.js */
+
+/* ---- The page beside an open detail panel ---- */
+/* Its scroll bar fades and then goes. The page still scrolls by wheel and keys */
+.has-sheet .page { --thumb: transparent; scrollbar-width: none; transition: --thumb var(--fade), scrollbar-width 0s .18s allow-discrete; }
+/* The panel floats over the page. The content slides left into its free side, at most half of the 412px that the panel takes, and stops 20px from the edge.
+   If the chosen card is still under the panel, the group that holds it (.aside) slides on alone, so that titles and switches stay readable.
+   --end is where the card ends inside its group: see AQ.reveal in js/pages.js. Whole pixels keep the edges sharp */
+@media (min-width: 901px) {
+  .page { --slide: round(clamp(-206px, 20px - var(--beside), 0px), 1px); }
+  :where(.page > .wrap, .page > .wrap > *, .block > *, [data-view] > *) { transition: translate var(--move); }
+  .has-sheet .page > .wrap { translate: var(--slide) 0; }
+  .has-sheet .aside { translate: min(0px, round(down, 100vw - 432px - var(--beside) - var(--slide) - var(--end), 1px)) 0; }
+}
+/* Narrow windows: the panel covers the lower part. Extra room below lets the last card scroll clear of it, and eases away on closing */
+@media (max-width: 900px) {
+  .page > .wrap { transition: padding-bottom .3s ease; }
+  .has-sheet .page > .wrap { padding-bottom: calc(80px + 48vh); transition: none; }
+}
+@media (max-width: 700px) { .has-sheet .page > .wrap { padding-bottom: calc(80px + 78vh); } }
+
+/* Card: solid, quiet, no outline in light mode */
+.card { background: var(--card); border-radius: var(--r-lg); padding: 22px; }
+button.card { display: block; color: inherit; width: 100%; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--col, 300px)), 1fr)); }
+
+/* Grouped list, as in iOS Settings */
+.list { background: var(--card); border-radius: var(--r-lg); overflow: hidden; }
+.list > li, .list > details { position: relative; }
+.list > :not(:last-child)::after { content: ""; position: absolute; left: var(--inset, 20px); right: 0; bottom: 0; height: 1px; background: var(--line); }
+.row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 13px 20px; }
+.row .main { flex: 1; display: grid; gap: 2px; }
+.row .main small { font: var(--t-note); color: var(--ink-2); }
+.row .side { flex: none; color: var(--ink-2); font: var(--t-body); text-align: right; font-variant-numeric: tabular-nums; }
+.row .go { width: 13px; height: 13px; color: var(--ink-3); flex: none; }
+:is(a, button, summary).row { position: relative; isolation: isolate; cursor: pointer; color: inherit; text-decoration: none; }
+/* The highlight stands inside the list, so that the list keeps its edges */
+:is(a, button, summary).row::after { content: ""; position: absolute; z-index: -1; inset: 4px; border-radius: calc(var(--round, var(--r-lg)) - 4px); }
+@media (hover: hover) { :is(a, button, summary).row:hover::after { background: var(--press); } }
+:is(a, button, summary).row:active::after { background: var(--press); }
+.list .row[aria-current]::after { background: color-mix(in srgb, transparent, var(--blue-fill) 11%); }     /* its details are open in the panel */
+.list.tiled { --inset: 64px; }
+.list .row:focus-visible { outline-offset: -4px; border-radius: var(--round, var(--r-lg)); }
+
+/* Disclosure row */
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary .go { transition: transform var(--fade); }
+details[open] > summary .go { transform: rotate(90deg); }
+@media (prefers-reduced-motion: no-preference) {
+  details { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; overflow: clip; opacity: 0; transition: height .35s cubic-bezier(.3, 0, .1, 1), opacity .25s ease, content-visibility .35s allow-discrete; }
+  details[open]::details-content { height: auto; opacity: 1; }
+}
+details .more { padding: 2px 20px 20px var(--inset, 20px); color: var(--ink-2); display: grid; gap: 10px; max-width: 42em; }
+details .more b, .strong { color: var(--ink); font-weight: 600; }
+
+/* Two lists side by side, with an optional caption above each */
+.cols { display: grid; gap: 28px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.stack { display: grid; gap: 28px; align-content: start; }
+.cap { display: flex; justify-content: space-between; gap: 12px; font: var(--t-item); padding: 0 20px 10px; }
+.cap span { font-weight: 400; color: var(--ink-2); }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+
+/* Step track: a short process on one line; turns vertical when there is no room.
+   <ol class="track"><li>tile <span><b>Name</b><small>Note</small></span> <span class="via">what happens on the way</span></li>...  Add .short when it has four steps or fewer. Only a short track can have .via. */
+.track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--card); border-radius: var(--r-lg); padding: 26px 14px 22px; }
+.track li { position: relative; display: grid; justify-items: center; align-content: start; gap: 10px; text-align: center; padding: 0 6px; }
+.track li:not(:last-child)::before { content: ""; position: absolute; top: 19px; left: calc(50% + 28px); width: calc(100% - 56px); height: 2px; border-radius: 2px; background: var(--line); }
+.track b { display: block; font: var(--t-item); }
+.track small { display: block; font: var(--t-note); color: var(--ink-2); }
+.track .via { position: absolute; top: -4px; left: calc(50% + 28px); width: calc(100% - 56px); font: var(--t-note); color: var(--ink-2); }
+.track:has(.via) { padding-top: 34px; }
+
+/* Score out of five, and a row of dots for a record. Both always carry their meaning in words as well. */
+.meter { display: grid; gap: 6px; font: var(--t-note); color: var(--ink-2); }
+.meter i { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; height: 4px; }
+.meter i b { border-radius: 2px; background: var(--blank); }
+.meter i b.f { background: var(--c-path); }
+.dots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; max-width: 460px; width: 100%; }
+.dots i { aspect-ratio: 1; border-radius: 50%; background: var(--blank); }
+.dots i.f { background: var(--c-results); }
+
+/* The step track, stood upright */
+@media (max-width: 900px) {
+  .track:not(.short) { grid-auto-flow: row; grid-auto-columns: auto; padding: 12px 20px; }
+  .track:not(.short) li { grid-template-columns: auto 1fr; justify-items: start; align-items: center; text-align: left; gap: 14px; padding: 10px 0; }
+  .track:not(.short) li:not(:last-child)::before { left: 19px; top: calc(50% + 24px); width: 2px; height: calc(100% - 48px); }
+}
+@media (max-width: 620px) {
+  .track.short { grid-auto-flow: row; grid-auto-columns: auto; padding: 12px 20px; }
+  .track.short li { grid-template-columns: auto 1fr; justify-items: start; align-items: center; text-align: left; gap: 14px; padding: 10px 0; }
+  .track.short li:not(:last-child)::before { left: 19px; top: calc(50% + 24px); width: 2px; height: calc(100% - 48px); }
+  .track.short li:has(.via) { padding-bottom: 42px; }
+  .track.short li:has(.via)::before { top: 54px !important; height: calc(100% - 50px) !important; }
+  .track.short .via { top: auto; bottom: 8px; left: 54px; width: auto; }
+}
+
+/* Status: a word with a small dot. Colour is never the only signal. */
+.state { display: inline-flex; align-items: center; gap: 7px; font: var(--t-note); color: var(--ink-2); white-space: nowrap; }
+.state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--ink-3)); }
+.state.on { --dot: var(--c-results); }
+.state.wait { --dot: var(--c-check); }
+.state.stop { --dot: var(--c-safety); }
+
+/* One sentence, kept on one line where it fits: see AQ.sentences */
+.whole { display: inline-block; text-wrap: balance; }
+
+.foot { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--line); font: var(--t-note); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 20px; justify-content: space-between; }
+.foot b { flex-basis: 100%; font-weight: 600; color: var(--ink); }
+
+/* ---- Detail sheet: floats at the right on wide screens, slides up on phones ---- */
+#sheet {
+  position: fixed; z-index: 60; top: calc(var(--top) - 4px); right: 12px; bottom: 12px; width: min(400px, calc(100vw - 24px)); border-radius: var(--r-xl);
+  display: flex; flex-direction: column; visibility: hidden; opacity: 0; transform: translateX(28px);
+  transition: transform var(--move), opacity var(--fade), visibility 0s .3s;
+}
+#sheet.open { visibility: visible; opacity: 1; transform: none; transition: transform var(--move), opacity var(--fade); }
+#sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 26px 26px 30px; display: grid; align-content: start; grid-auto-rows: max-content; gap: 26px; border-radius: inherit; outline: none; }
+#sheet-body { --soft: 26px; -webkit-mask-image: linear-gradient(transparent, #000 var(--soft)); mask-image: linear-gradient(transparent, #000 var(--soft)); }      /* text fades out as it leaves at the top */
+#sheet-close { position: absolute; z-index: 1; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+#sheet-close::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: light-dark(#e3e4e9, #3d3e45); }      /* solid, because text scrolls under it */
+#sheet-close:hover::before { background: light-dark(#d6d7dc, #494a51); }
+#sheet-close svg { position: relative; width: 12px; height: 12px; color: var(--ink-2); }
+#sheet-grab { display: none; }
+#sheet-foot { flex: none; display: flex; justify-content: space-between; gap: 10px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+#sheet-foot:empty { display: none; }
+#sheet section { display: grid; gap: 8px; }
+#sheet p, #sheet li { text-wrap: pretty; }
+#sheet h2 { padding-right: 36px; }
+#sheet h3 { font: 600 15px/1.3 var(--font); letter-spacing: -.006em; }
+#sheet .list { --round: 18px; background: light-dark(rgba(118, 118, 128, .09), rgba(118, 118, 128, .2)); border-radius: var(--round); }
+#sheet .row { padding: 10px 14px; min-height: 52px; }
+#sheet .list { --inset: 14px; }
+#sheet .list.tiled { --inset: 58px; }
+/* One height per page, so that the previous and next buttons stay in place. Without those buttons, the panel is only as tall as its text */
+@media (min-width: 901px) {
+  #sheet { --most: min(var(--sheet-h, 780px), 100% - var(--top) - 8px); bottom: auto; height: var(--most); }
+  #sheet:has(#sheet-foot:empty) { height: auto; max-height: var(--most); }
+  body:has(:is(#page-rules, #page-data):not([hidden])) { --sheet-h: 644px; }
+}
+/* Narrow windows: the panel comes from below, so what is above stays in view */
+@media (min-width: 701px) and (max-width: 900px) {
+  #sheet { top: auto; left: 12px; right: 12px; width: auto; max-width: 720px; margin-inline: auto; height: min(48vh, 430px); transform: translateY(calc(100% + 24px)); }
+}
+/* Heading with a tile, short facts, and previous/next */
+.sheet-top { display: flex; align-items: center; gap: 14px; padding-right: 36px; min-height: 44px; }
+.sheet-top small { display: block; font: var(--t-note); color: var(--ink-2); margin-bottom: 1px; }
+.sheet-top h2 { padding: 0 !important; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 10px; }
+.facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; padding: 12px 14px; border-radius: 16px; background: light-dark(rgba(118, 118, 128, .09), rgba(118, 118, 128, .2)); }
+.facts dd { font: var(--t-item); }
+.facts dt { font: var(--t-note); color: var(--ink-2); }
+#sheet-foot .link { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 10px; text-wrap: balance; }
+#sheet-foot .link svg { width: 11px; height: 11px; }
+#sheet-foot .link[data-dir="1"] { margin-left: auto; text-align: right; }      /* a lone "previous" stays on the left */
+ol.steps { display: grid; gap: 10px; counter-reset: s; }
+ol.steps li { position: relative; padding-left: 28px; counter-increment: s; }
+ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; font: 600 12px/1 var(--font); color: var(--ink-2); background: light-dark(rgba(118, 118, 128, .15), rgba(118, 118, 128, .3)); }
+@media (max-width: 700px) {
+  #sheet { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(78vh, 78dvh); border-radius: var(--r-xl) var(--r-xl) 0 0; transform: translateY(100%); opacity: 1; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  #sheet.open { transform: none; }
+  #sheet-grab { display: block; flex: none; width: 100%; height: 24px; touch-action: none; }
+  #sheet-grab::after { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 9px; background: var(--ink-3); opacity: .55; }
+  #sheet-body { padding-top: 8px; --soft: 8px; }
+  #sheet-foot .link[data-dir="-1"] { padding-right: 0; } #sheet-foot .link[data-dir="1"] { padding-left: 0; }      /* two long names fit on one line */
+}
+
+/* ---- Search, in the manner of Spotlight ---- */
+#find { position: fixed; z-index: 80; inset: 0; border: 0; padding: 0; margin: 0; width: auto; height: auto; max-width: none; max-height: none; background: none; color: inherit; }
+#find::backdrop { background: light-dark(rgba(245, 245, 247, .35), rgba(0, 0, 0, .4)); }
+#find-box { position: absolute; top: min(18vh, 150px); left: 50%; width: min(620px, calc(100vw - 32px)); transform: translateX(-50%); border-radius: 26px; overflow: hidden; }
+#find-in { display: flex; align-items: center; gap: 12px; padding: 0 22px; height: 62px; }
+#find-in svg { width: 20px; height: 20px; color: var(--ink-2); flex: none; }
+#find-in input { flex: 1; height: 100%; border: 0; background: none; outline: none; font: 400 20px/1 var(--font); letter-spacing: -.014em; }
+#find-in input::placeholder { color: var(--ink-2); }
+#find-out { max-height: min(52vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 10px; }
+#find-out:empty { display: none; }
+#find-out li a { border-radius: 14px; padding: 9px 12px; min-height: 52px; }
+#find-out li a::after { inset: 0; border-radius: inherit; }
+#find-out li a[aria-selected="true"] { background: var(--blue-fill); color: #fff; }
+#find-out li a[aria-selected="true"] :is(small, .side) { color: inherit; }
+#find-out .none { padding: 14px 12px 18px; color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  #sheet, #sheet * { transition: none !important; }                    /* even a very short one keeps the panel hidden while the focus moves into it */
+}

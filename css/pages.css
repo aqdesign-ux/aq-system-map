@@ -1,0 +1,195 @@
+/* The five content pages: only what base.css does not already give.
+   First what several pages share, then one part per page. Their scripts share js/pages.js in the same way. */
+
+/* ---- Cards that open the panel ---- */
+button.card { height: 100%; transition: box-shadow var(--fade), background var(--fade); }
+@media (hover: hover) { button.card:hover { box-shadow: var(--lift-1); background: light-dark(var(--card), var(--card-2)); } }      /* a shadow does not show on black */
+button.card[aria-current] { box-shadow: 0 0 0 2px var(--blue-fill); }
+.card .go { width: 13px; height: 13px; color: var(--ink-3); }
+
+/* Rules and Data: icon, name, one line */
+button.pick { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 14px 8px; padding: 18px; }
+.pick .tile { --s: 36px; }
+.pick .main { grid-area: 2 / 1 / auto / -1; }
+.pick b { display: block; font: var(--t-item); }
+.pick small { display: block; margin-top: 2px; font: var(--t-note); color: var(--ink-2); text-wrap: pretty; }
+.pick .go { grid-area: 1 / 2; align-self: center; }
+
+/* Two groups of these side by side. The first has --n columns, the second one, and every card is equally wide */
+.sets { --gap: 12px; --gut: 28px; display: grid; gap: 0 var(--gut); grid-template-columns: calc((100% - var(--gut) - (var(--n) - 1) * var(--gap)) * var(--n) / (var(--n) + 1) + (var(--n) - 1) * var(--gap)) minmax(0, 1fr); }
+.sets > section { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+.sets header { display: grid; gap: 6px; align-content: start; margin-bottom: 20px; }
+.sets header p { color: var(--ink-2); }
+.sets ul { display: grid; gap: var(--gap); grid-auto-rows: 1fr; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.sets > :last-child ul { grid-template-columns: minmax(0, 1fr); }
+.page-head + .sets { margin-top: clamp(40px, 5vw, 60px); }
+
+/* Research: name, one line, status */
+button.idea { display: grid; align-content: space-between; gap: 18px; }
+.idea > span > b { display: block; font: var(--t-head); letter-spacing: -.012em; }
+.idea small { display: block; margin-top: 6px; font: var(--t-body); color: var(--ink-2); text-wrap: pretty; }
+.idea .end { display: flex; align-items: center; justify-content: space-between; font: var(--t-note); color: var(--ink-2); }
+
+/* ---- Step track whose steps open the panel ---- */
+.opens button { display: grid; justify-items: center; align-content: start; gap: 10px; justify-self: stretch; margin: -10px 0 -12px; padding: 10px 2px 12px; border-radius: 16px; text-align: center; }
+.opens button[aria-current] .tile { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--blue-fill); }
+.opens .go { display: none; width: 13px; height: 13px; color: var(--ink-3); }
+.opens .tile { transition: scale .35s var(--spring); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .opens button:hover .tile { scale: 1.12; } }      /* as on the map */
+/* Just before the short track turns upright, the words between two steps need the whole gap to stay on one line */
+@media (max-width: 700px) { .short .via { left: calc(50% + 22px); width: calc(100% - 44px); } }
+/* Upright: icon, name, caret. The two widths are those of .track in base.css */
+@media (max-width: 900px) {
+  .opens:not(.short) li { display: block; padding: 0; }
+  .opens:not(.short) button { grid-template-columns: auto 1fr auto; justify-items: start; align-items: center; gap: 14px; width: calc(100% + 20px); margin: 0 -10px; padding: 10px; text-align: left; }
+  .opens:not(.short) .go { display: block; }
+}
+@media (max-width: 620px) {
+  .opens.short li { display: block; padding: 0; }
+  .opens.short button { grid-template-columns: auto 1fr auto; justify-items: start; align-items: center; gap: 14px; width: calc(100% + 20px); margin: 0 -10px; padding: 10px; text-align: left; }
+  .opens.short .go { display: block; }
+}
+
+/* ---- Switch, with the sentence under it ---- */
+.switch { margin-top: 32px; }
+.switch .seg span { margin-left: 3px; font-weight: 400; color: var(--ink-2); }
+.switch .seg [aria-pressed="true"] span { color: inherit; }
+.hint { margin: 16px 0 20px; color: var(--ink-2); }
+.hint, [data-view] .main { text-wrap: pretty; }
+@media (max-width: 620px) { .switch .seg { display: flex; } .switch .seg button { padding: 0 10px; } }
+
+/* ---- Inside the panel: a small drawing with its key, scores, short points ---- */
+.pic { display: grid; gap: 14px; padding: 20px 20px 14px; border-radius: 18px; background: light-dark(rgba(118, 118, 128, .09), rgba(118, 118, 128, .2)); }
+.pic svg { display: block; width: 100%; overflow: visible; }
+.pic figcaption { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+@media (min-width: 701px) and (max-width: 900px) {                      /* the panel is wide and low here: drawing on the right */
+  #sheet-body:has(.pic) { grid-template-columns: minmax(0, 1fr) 300px; gap: 20px 32px; }
+  #sheet-body:has(.pic) > :not(.pic) { grid-column: 1; }
+  #sheet-body:has(.pic) > .sheet-top { grid-column: 1 / -1; }
+  .pic { grid-area: 2 / 2 / span 3; align-self: start; }
+}
+.scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.points { display: grid; gap: 6px; }
+.points li { position: relative; padding-left: 16px; }
+.points li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-3); }
+
+/* ---- Rules ---- */
+.row .dots { width: 98px; flex: none; gap: 7px; }
+.more ul { display: grid; gap: 10px; }
+.more :is(li, p) { text-wrap: pretty; }
+.more .state { margin-left: 4px; vertical-align: 1px; }
+
+/* ---- Data ---- */
+.cols > .stack { align-self: stretch; align-content: space-between; }    /* two short lists end level with the long one beside them */
+@media (max-width: 900px) {
+  .checks { grid-template-columns: minmax(0, 1fr); row-gap: 28px; }
+  .checks > section { display: block; }
+  .checks ul, .checks > :last-child ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* The two fairness rules: a picture, then the point in plain words.
+   Both pictures end in a bar of two parts: what is in view, and what is missing */
+.rule { display: grid; align-content: start; gap: 10px; padding: 12px 12px 24px; }
+.rule > :not(figure) { margin-inline: 12px; }
+.rule p:not(.note) { color: var(--ink-2); }
+.rule figure { display: grid; align-content: end; gap: 18px; min-height: 146px; margin-bottom: 10px; padding: 22px 22px 18px; border-radius: var(--r-md); background: var(--card-2); }
+.rule figcaption { display: grid; grid-template-columns: var(--split, 1fr 1fr); gap: 4px; font: var(--t-note); }
+.rule figcaption span::before { content: ""; display: block; height: 4px; margin-bottom: 9px; border-radius: 2px; background: var(--c-path); }
+.rule figcaption span + span { color: var(--ink-2); }
+.rule figcaption span + span::before { background: var(--blank); }
+.time { display: grid; grid-template-columns: repeat(3, 1fr); font: var(--t-note); }
+.time li { position: relative; padding-bottom: 12px; }
+.time b { display: block; font: var(--t-item); }
+.time i { position: absolute; bottom: -27px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--c-path); box-shadow: 0 0 0 3px var(--card-2); }
+.time li:nth-child(2) { text-align: center; }
+.time li:nth-child(2) i { left: calc(50% - 7px); background: var(--card-2); border: 4px solid var(--c-path); }
+.time li:nth-child(3) { text-align: right; color: var(--ink-2); }
+.time li:nth-child(3) i { left: auto; right: 0; background: var(--card-2); border: 3px solid var(--blank); }
+.firms { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-items: center; }
+.firms span { display: contents; color: var(--c-path); }
+.firms span + span { color: var(--blank); }
+.firms svg { width: 100%; max-width: 40px; }
+@media (max-width: 860px) { .rule figure { min-height: 0; } }            /* the cards stand below each other: no need to match */
+
+/* Phone, Rules and Data: the cards become rows of a grouped list */
+@media (max-width: 700px) {
+  .sets { grid-template-columns: minmax(0, 1fr); row-gap: 36px; }
+  .sets > section { display: block; }
+  .sets ul { display: block; border-radius: var(--r-lg); background: var(--card); overflow: hidden; }
+  .sets li { position: relative; }
+  .sets li + li::before { content: ""; position: absolute; inset: 0 0 auto 64px; height: 1px; background: var(--line); }
+  button.pick { grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 13px 20px; border-radius: 0; }
+  .pick .tile { --s: 30px; }
+  .pick :is(.main, .go) { grid-area: auto; }
+  button.pick[aria-current] { box-shadow: none; background: color-mix(in srgb, transparent, var(--blue-fill) 11%); }
+  #page-data .row .side { display: none; }                              /* the line below the name says it already */
+}
+
+/* ---- Research ---- */
+.record { display: grid; gap: 28px; padding: 28px; }
+.record header { display: grid; gap: 6px; }
+.record p { color: var(--ink-2); }
+.tally { display: grid; gap: 8px; }
+.tally .dots { max-width: none; gap: clamp(5px, 1.7vw, 18px); }
+.tally i { display: grid; place-items: center; color: #fff; }
+.tally svg { width: 44%; height: 44%; }
+.tally b { justify-self: end; font: var(--t-note); font-weight: 500; }
+.ideas { --col: 295px; gap: 12px; }
+
+/* ---- Schedule: five parts of a day, joined by a line. The week stands apart ---- */
+.day { display: grid; gap: 28px 12px; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; }
+.part header { position: relative; display: grid; gap: 12px; margin-bottom: 14px; }
+.part h2 { font: var(--t-item); letter-spacing: -.006em; }
+.part:nth-child(-n + 3) header::after { content: ""; position: absolute; top: 19px; left: 50px; width: calc(100% - 48px); height: 2px; border-radius: 2px; background: var(--line); }
+.part .list { --inset: 16px; }
+.part .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 6px; align-content: center; padding: 10px 14px 11px 16px; }
+.part .side { grid-area: 1 / 1 / auto / -1; font: var(--t-note); text-align: left; }
+.part .go { width: 11px; }
+@media (max-width: 999px) {
+  .day { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .part header { display: flex; align-items: center; gap: 14px; }
+  .part header::after { display: none; }
+  .part .list { --inset: 20px; }
+  .part .row { display: flex; gap: 10px; padding: 13px 20px; }
+  .part .side { order: 1; } .part .go { order: 2; }
+}
+@media (max-width: 900px) { .part:last-child { grid-column: 1 / -1; } }  /* above that, the panel beside the page would cover half of the row */
+@media (max-width: 620px) { .day { grid-template-columns: minmax(0, 1fr); } }
+.finished { margin-top: 28px; }
+.finished ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 8px 40px; padding: 2px 20px 20px; }
+.finished li { display: flex; justify-content: space-between; gap: 12px; }
+.finished li span { color: var(--ink-2); }
+/* Three rules: three cards where there is room, else one list */
+.fixed b { font: var(--t-item); }
+@media (min-width: 861px) {
+  .fixed { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  .fixed li { background: var(--card); border-radius: var(--r-lg); padding: 18px 20px; }
+  .fixed li::after { display: none; }
+}
+@media (min-width: 861px) and ((prefers-contrast: more) or (forced-colors: active)) { .fixed li { outline: 1px solid var(--ink-3); } }      /* an edge for each card, not one around all three */
+/* One list in two halves: without room for both, they close up again */
+@media (max-width: 860px) {
+  .cols.join { gap: 0; }
+  .cols.join > :first-child { border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  .cols.join > :first-child > ::after { content: ""; position: absolute; left: 20px; right: 0; bottom: 0; height: 1px; background: var(--line); }
+  .cols.join > :last-child { border-radius: 0 0 var(--r-lg) var(--r-lg); }
+}
+
+/* ---- Roadmap ---- */
+.lanes { display: grid; gap: 36px 16px; margin-top: 36px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.lane header { display: grid; gap: 4px; margin-bottom: 18px; }
+.lane header p { color: var(--ink-2); }
+.past { margin-top: 28px; }
+.past details > div { display: grid; gap: 18px 40px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); padding: 8px 20px 24px 64px; }
+.past h3 { display: flex; justify-content: space-between; gap: 12px; font: var(--t-item); letter-spacing: -.006em; }
+.past h3 span { font-weight: 400; color: var(--ink-2); }
+.past p { color: var(--ink-2); text-wrap: pretty; }
+@media (min-width: 621px) and (max-width: 860px) {                      /* three narrow columns: the names need the room of the tiles */
+  .lane .tile, .past .tile { display: none; }
+  .lane .list { --inset: 16px; }
+  .lane .row { gap: 8px; }
+  .lane .row, .past .row, .past details > div { padding-inline: 16px; }
+}
+@media (max-width: 620px) {
+  .lanes { grid-template-columns: minmax(0, 1fr); }
+  .past details > div { padding-left: 20px; }
+}
